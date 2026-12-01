@@ -1,0 +1,9 @@
+{
+  "name": "Odisha SafeHorti — ResidueSafe Odisha",
+  "short_name": "SafeHorti",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f3f7f4",
+  "theme_color": "#14532d",
+  "description": "Pesticide Use Audit and Residue Traceability PWA Prototype for Odisha Horticulture Farmers (TX-AGR-02)."
+}

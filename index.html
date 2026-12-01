@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Odisha SafeHorti — Pesticide Audit & Residue Traceability (TX-AGR-02)</title>
+  <meta name="description" content="Mobile-first PWA + WhatsApp hybrid pesticide spray audit and QR residue traceability prototype for export-oriented horticulture farmers in Odisha." />
+  <meta name="theme-color" content="#14532d" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">🌿</div>
+        <div>
+          <h1 id="app-title">Odisha SafeHorti</h1>
+          <p class="brand-sub" id="app-subtitle">ResidueSafe Odisha · TX-AGR-02 Prototype</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span class="status-pill" id="offline-pill" title="Offline-first local cache active">
+          <span class="dot"></span>
+          <span id="offline-label">PWA Offline-Ready</span>
+        </span>
+
+        <button type="button" class="btn-lang" id="lang-toggle" aria-label="Switch language">
+          🌐 <span id="lang-btn-text">ଓଡ଼ିଆ (Odia)</span>
+        </button>
+
+        <button type="button" class="btn-farmer" id="farmer-badge-btn" title="Switch demo farmer / OTP login">
+          👨‍🌾 <span id="active-farmer-label">Ramesh Nayak</span>
+        </button>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" aria-label="Primary modules">
+      <button type="button" class="nav-tab active" data-tab="farmer" id="tab-farmer">
+        📸 <span data-i18n="tab_farmer">Spray Log & Risk</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="qr" id="tab-qr">
+        📱 <span data-i18n="tab_qr">QR Lot & Exporter Scan</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="fpo" id="tab-fpo">
+        📊 <span data-i18n="tab_fpo">FPO / Govt Dashboard</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="whatsapp" id="tab-whatsapp">
+        💬 <span data-i18n="tab_whatsapp">WhatsApp & Labs</span>
+      </button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- Farmer Profile / OTP Strip -->
+    <section class="farmer-strip" id="farmer-strip">
+      <div class="farmer-meta">
+        <div>
+          <span class="meta-label" data-i18n="farmer_id_label">AgriStack Farmer ID</span>
+          <strong id="farmer-id-val">OD-AGRI-752014-882</strong>
+        </div>
+        <div>
+          <span class="meta-label" data-i18n="fpo_label">FPO Cluster</span>
+          <strong id="farmer-fpo-val">Puri Coastal Mango & Veg FPO</strong>
+        </div>
+        <div>
+          <span class="meta-label" data-i18n="district_label">District / Block</span>
+          <strong id="farmer-dist-val">Puri · Pipili</strong>
+        </div>
+      </div>
+      <div class="farmer-actions">
+        <select id="farmer-select" aria-label="Select demo farmer">
+          <option value="0">Ramesh Nayak — Puri (Mango / Okra)</option>
+          <option value="1">Sunita Majhi — Koraput (Chilli / French Beans)</option>
+          <option value="2">Bikram Behera — Balasore (Brinjal / Bitter Gourd)</option>
+        </select>
+        <button type="button" class="btn-outline" id="otp-modal-btn" data-i18n="otp_btn">OTP Login Demo</button>
+      </div>
+    </section>
+
+    <!-- TAB 1: FARMER 30-SECOND SPRAY LOG & RISK ENGINE -->
+    <section class="tab-panel active" id="panel-farmer">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h2 data-i18n="log_heading">30-Second Spray Log (Photo + Voice)</h2>
+            <span class="badge-green" data-i18n="easy_badge">Low-Literacy Mode</span>
+          </div>
+
+          <form id="spray-form" class="form-grid">
+            <!-- Step 1: Bottle Photo / OCR -->
+            <div class="ocr-box">
+              <div class="ocr-top">
+                <strong data-i18n="ocr_title">1. Pesticide Bottle Photo (Auto-OCR)</strong>
+                <span class="hint" data-i18n="ocr_hint">Upload photo or tap a sample bottle</span>
+              </div>
+              <div class="ocr-controls">
+                <label class="file-btn">
+                  📷 <span data-i18n="upload_photo">Capture / Upload Label</span>
+                  <input type="file" id="bottle-photo" accept="image/*" hidden />
+                </label>
+                <button type="button" class="btn-chip" data-ocr="imidacloprid">Sample: Imidacloprid 17.8%</button>
+                <button type="button" class="btn-chip" data-ocr="chlorpyrifos">Sample: Chlorpyrifos 20%</button>
+                <button type="button" class="btn-chip" data-ocr="neem">Sample: Neem Oil</button>
+              </div>
+              <div class="ocr-result" id="ocr-status" aria-live="polite">
+                Ready — upload bottle label or choose a sample chemical below.
+              </div>
+            </div>
+
+            <!-- Voice Input Row -->
+            <div class="voice-row">
+              <button type="button" class="btn-voice" id="voice-btn">
+                🎤 <span data-i18n="voice_btn">Speak in Odia / English (Voice Fill)</span>
+              </button>
+              <span class="voice-transcript" id="voice-status" data-i18n="voice_hint">
+                Tap mic to simulate voice entry (e.g. "Mango, Imidacloprid, 250 ml")
+              </span>
+            </div>
+
+            <div class="field">
+              <label for="crop-select" data-i18n="crop_label">Crop</label>
+              <select id="crop-select" required>
+                <option value="Mango">Mango (ଆମ୍ବ)</option>
+                <option value="Chilli">Green Chilli (କଞ୍ଚା ଲଙ୍କା)</option>
+                <option value="Okra">Okra / Bhindi (ଭେଣ୍ଡି)</option>
+                <option value="Bitter Gourd">Bitter Gourd (କଲରା)</option>
+                <option value="Brinjal">Brinjal (ବାଇଗଣ)</option>
+                <option value="French Beans">French Beans (ବିନ୍ସ)</option>
+                <option value="Garlic">Garlic (ରସୁଣ)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="chemical-select" data-i18n="chem_label">Pesticide / Active Chemical (Manual Fallback)</label>
+              <select id="chemical-select" required></select>
+            </div>
+
+            <div class="field">
+              <label for="dose-input" data-i18n="dose_label">Quantity / Dose (ml or g per acre)</label>
+              <input type="text" id="dose-input" value="250 ml / acre" required />
+            </div>
+
+            <div class="field">
+              <label for="spray-date" data-i18n="date_label">Spray Date</label>
+              <input type="date" id="spray-date" required />
+            </div>
+
+            <div class="field full">
+              <label for="market-select" data-i18n="market_label">Target Market MRL Standard</label>
+              <select id="market-select">
+                <option value="EU">European Union (EU Reg. 396/2005 — Strict 0.01 mg/kg)</option>
+                <option value="UAE">UAE / Gulf Export (Codex + GCC MRL)</option>
+                <option value="UK">United Kingdom (UK GB MRL)</option>
+                <option value="FSSAI">Domestic India (FSSAI MRL)</option>
+              </select>
+            </div>
+
+            <div class="full form-footer">
+              <button type="submit" class="btn-primary" id="save-spray-btn" data-i18n="save_btn">
+                Save to Farm Diary & Calculate Risk
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Live Risk Result + Farm Diary -->
+        <div class="stack">
+          <div class="card" id="risk-preview-card">
+            <div class="card-head">
+              <h2 data-i18n="risk_heading">Colour-Coded MRL Risk Alert</h2>
+              <span class="risk-pill risk-amber" id="live-risk-badge">WAITING PERIOD</span>
+            </div>
+            <div id="live-risk-body" class="risk-details"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2 data-i18n="diary_heading">Digital Farm Diary (Audit Trail)</h2>
+              <button type="button" class="btn-outline-sm" id="reset-demo-btn" data-i18n="reset_btn">Reset Demo</button>
+            </div>
+            <div id="diary-list" class="diary-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: QR HARVEST LOT & EXPORTER SCAN VIEW -->
+    <section class="tab-panel" id="panel-qr">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h2 data-i18n="qr_gen_heading">Generate Harvest Lot QR Code</h2>
+            <span class="badge-green">Traceable Lot</span>
+          </div>
+          <form id="qr-form" class="form-grid">
+            <div class="field">
+              <label for="lot-crop" data-i18n="lot_crop_label">Harvest Crop</label>
+              <select id="lot-crop">
+                <option value="Mango">Mango (Amrapali / Dasheri)</option>
+                <option value="Chilli">Green Chilli</option>
+                <option value="Okra">Okra (Bhindi)</option>
+                <option value="Bitter Gourd">Bitter Gourd</option>
+                <option value="Brinjal">Brinjal</option>
+                <option value="French Beans">French Beans</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="lot-qty" data-i18n="lot_qty_label">Lot Weight (kg)</label>
+              <input type="number" id="lot-qty" value="420" min="10" step="10" required />
+            </div>
+            <div class="field">
+              <label for="lot-harvest-date" data-i18n="harvest_date_label">Planned Harvest Date</label>
+              <input type="date" id="lot-harvest-date" required />
+            </div>
+            <div class="field">
+              <label for="lot-market" data-i18n="dest_market_label">Export Destination</label>
+              <select id="lot-market">
+                <option value="EU">EU (Rotterdam / Frankfurt)</option>
+                <option value="UAE">UAE / Dubai (Gulf)</option>
+                <option value="UK">UK (London Heathrow)</option>
+              </select>
+            </div>
+            <div class="full">
+              <button type="submit" class="btn-primary" data-i18n="gen_qr_btn">Generate Scannable Lot QR</button>
+            </div>
+          </form>
+
+          <div class="qr-output" id="qr-output">
+            <div class="qr-svg-wrap" id="qr-svg-wrap"></div>
+            <div class="qr-meta">
+              <span class="meta-label">Harvest Lot ID</span>
+              <h3 id="qr-lot-id">OD-PURI-MNG-2026-042</h3>
+              <p id="qr-lot-summary"></p>
+              <div class="qr-btn-row">
+                <button type="button" class="btn-outline-sm" id="simulate-scan-btn" data-i18n="sim_scan_btn">
+                  Simulate Exporter Scan →
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Exporter / Packhouse Scan View -->
+        <div class="card">
+          <div class="card-head">
+            <h2 data-i18n="exporter_heading">Exporter / Lab QR Scan View</h2>
+            <span class="risk-pill" id="scan-status-pill">VERIFIED</span>
+          </div>
+          <div class="scan-lookup">
+            <input type="text" id="scan-lot-input" placeholder="Enter or scan Lot ID (e.g. OD-PURI-MNG-2026-042)" />
+            <button type="button" class="btn-outline" id="lookup-lot-btn" data-i18n="scan_btn">Verify Lot</button>
+          </div>
+          <div id="exporter-scan-result" class="scan-card"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: FPO & STATE HORTICULTURE DASHBOARD -->
+    <section class="tab-panel" id="panel-fpo">
+      <div class="kpi-grid" id="fpo-kpis"></div>
+
+      <div class="grid-2" style="margin-top: 18px;">
+        <div class="card">
+          <div class="card-head">
+            <h2 data-i18n="fpo_audit_heading">FPO Lot Compliance & Audit Log</h2>
+            <span class="badge-green">61+ APEDA FPOs Ready</span>
+          </div>
+          <div class="table-wrap">
+            <table class="audit-table">
+              <thead>
+                <tr>
+                  <th>Lot ID</th>
+                  <th>Farmer</th>
+                  <th>Crop</th>
+                  <th>Last Chemical</th>
+                  <th>Market</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="fpo-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 data-i18n="cluster_heading">Odisha Export Cluster Snapshot</h2>
+            <span class="hint">PSFPO · 350+ MT</span>
+          </div>
+          <div id="cluster-bars" class="cluster-bars"></div>
+          <div class="callout-info">
+            <strong>Export Impact Benchmark:</strong> Verified residue-safe lots achieve <strong>20–40% higher price realisation</strong> in Odisha EU/Gulf export pilots while preventing border MRL rejections (EU default 0.01 mg/kg).
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: WHATSAPP ZERO-APP MODE & LAB TEST REQUEST -->
+    <section class="tab-panel" id="panel-whatsapp">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h2 data-i18n="wa_heading">WhatsApp Zero-App Fallback Simulator</h2>
+            <span class="badge-green">Twilio / WA Business</span>
+          </div>
+          <p class="muted" data-i18n="wa_desc">
+            For farmers without smartphones or low storage: send a bottle photo or voice note in Odia on WhatsApp to log sprays and get instant Safe Harvest alerts.
+          </p>
+          <div class="wa-phone">
+            <div class="wa-header">
+              <span>🤖 SafeHorti Odia Bot</span>
+              <small>Online · SMS Fallback Ready</small>
+            </div>
+            <div class="wa-chat" id="wa-chat"></div>
+            <div class="wa-quick-btns">
+              <button type="button" class="btn-chip" data-wa="spray">1️⃣ Log Spray Photo</button>
+              <button type="button" class="btn-chip" data-wa="check">2️⃣ Check Harvest Date</button>
+              <button type="button" class="btn-chip" data-wa="lab">3️⃣ Book Lab Test</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 data-i18n="lab_heading">One-Click Residue Lab Test Request</h2>
+            <span class="badge-green">NABL / APEDA Labs</span>
+          </div>
+          <form id="lab-form" class="form-grid">
+            <div class="field">
+              <label for="lab-lot-select">Select Harvest Lot</label>
+              <select id="lab-lot-select"></select>
+            </div>
+            <div class="field">
+              <label for="lab-center-select">Nearest Accredited Lab</label>
+              <select id="lab-center-select">
+                <option value="OUAT State Pesticide Testing Lab, Bhubaneswar (18 km)">OUAT State Pesticide Testing Lab, Bhubaneswar (18 km)</option>
+                <option value="Regional Plant Quarantine & Residue Lab, Cuttack (34 km)">Regional Plant Quarantine & Residue Lab, Cuttack (34 km)</option>
+                <option value="APEDA Empanelled NABL Lab, Berhampur (145 km)">APEDA Empanelled NABL Lab, Berhampur (145 km)</option>
+                <option value="Western Odisha Agri-Residue Lab, Sambalpur">Western Odisha Agri-Residue Lab, Sambalpur</option>
+              </select>
+            </div>
+            <div class="full">
+              <button type="submit" class="btn-primary" data-i18n="lab_btn">Submit 1-Click Sample Pickup Request</button>
+            </div>
+          </form>
+          <div id="lab-requests-list" class="diary-list" style="margin-top: 14px;"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- OTP Modal -->
+  <div class="modal-backdrop" id="otp-modal" hidden>
+    <div class="modal-card">
+      <div class="card-head">
+        <h3>📱 Farmer Mobile OTP Login</h3>
+        <button type="button" class="btn-outline-sm" id="close-otp-btn">✕</button>
+      </div>
+      <p class="muted">Voice-guided Odia OTP verification linked to AgriStack Farmer ID.</p>
+      <div class="form-grid">
+        <div class="field full">
+          <label for="otp-phone">Mobile Number</label>
+          <input type="tel" id="otp-phone" value="+91 94370 11223" />
+        </div>
+        <div class="field full">
+          <label for="otp-code">Demo OTP Code (Use 1234)</label>
+          <input type="text" id="otp-code" value="1234" maxlength="4" />
+        </div>
+        <div class="full">
+          <button type="button" class="btn-primary" id="verify-otp-btn">Verify & Sync Farmer ID</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <span>Team <strong>ResidueSafe Odisha</strong> · ITER (Harsh Raj, Aakash Kumar, Shidhnath Kumar, Prashansa Nidhi, Gaurav Sikarwar) · TechXpress Hackathon</span>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
